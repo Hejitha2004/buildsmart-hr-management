@@ -1108,44 +1108,162 @@
         }
 
         async function addWorker() {
-            const worker = {
-                employeeId: document.getElementById('employeeId').value.trim(),
-                fullName: document.getElementById('fullName').value.trim(),
-                email: document.getElementById('email').value.trim(),
-                phone: document.getElementById('phone').value.trim(),
-                designation: document.getElementById('designation').value.trim(),
-                monthlySalary: parseFloat(document.getElementById('monthlySalary').value),
-                address: document.getElementById('address').value.trim(),
-                joinDate: document.getElementById('joinDate').value,
-                status: document.getElementById('status').value
-            };
+    // Get values
+    const employeeId = document.getElementById('employeeId').value.trim();
+    const fullName = document.getElementById('fullName').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const designation = document.getElementById('designation').value.trim();
+    const monthlySalary = document.getElementById('monthlySalary').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const joinDate = document.getElementById('joinDate').value;
+    const status = document.getElementById('status').value;
 
-            if (!worker.employeeId || !worker.fullName || !worker.email || !worker.phone || !worker.designation || !worker.monthlySalary || !worker.address || !worker.joinDate) {
-                alert('Please fill in all required fields');
-                return;
-            }
+    // Validation checks
+    if (!employeeId) {
+        alert('❌ Employee ID is required');
+        document.getElementById('employeeId').focus();
+        return;
+    }
 
-            try {
-                const response = await fetch(API_BASE + '/workers', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(worker)
-                });
+    if (employeeId.length < 3) {
+        alert('❌ Employee ID must be at least 3 characters');
+        document.getElementById('employeeId').focus();
+        return;
+    }
 
-                if (response.ok) {
-                    alert('Worker added successfully!');
-                    addWorkerModalInstance.hide();
-                    loadWorkers();
-                    loadDashboardStats();
-                } else {
-                    const error = await response.json();
-                    alert('Error: ' + (error.error || 'Failed to add worker'));
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                alert('Error adding worker. Please try again.');
+    if (!fullName) {
+        alert('❌ Full Name is required');
+        document.getElementById('fullName').focus();
+        return;
+    }
+
+    if (fullName.length < 3) {
+        alert('❌ Full Name must be at least 3 characters');
+        document.getElementById('fullName').focus();
+        return;
+    }
+
+    if (!email) {
+        alert('❌ Email is required');
+        document.getElementById('email').focus();
+        return;
+    }
+
+    // Email format validation
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email)) {
+        alert('❌ Please enter a valid email address (e.g., name@example.com)');
+        document.getElementById('email').focus();
+        return;
+    }
+
+    if (!phone) {
+        alert('❌ Phone number is required');
+        document.getElementById('phone').focus();
+        return;
+    }
+
+    // Phone validation - must be 10 digits
+    const phonePattern = /^[0-9]{10}$/;
+    if (!phonePattern.test(phone)) {
+        alert('❌ Phone number must be exactly 10 digits');
+        document.getElementById('phone').focus();
+        return;
+    }
+
+    if (!designation) {
+        alert('❌ Designation is required');
+        document.getElementById('designation').focus();
+        return;
+    }
+
+    if (!monthlySalary) {
+        alert('❌ Monthly Salary is required');
+        document.getElementById('monthlySalary').focus();
+        return;
+    }
+
+    const salary = parseFloat(monthlySalary);
+    if (isNaN(salary) || salary <= 0) {
+        alert('❌ Monthly Salary must be a positive number');
+        document.getElementById('monthlySalary').focus();
+        return;
+    }
+
+    if (salary < 10000) {
+        alert('⚠️ Monthly Salary seems too low. Minimum is Rs. 10,000');
+        document.getElementById('monthlySalary').focus();
+        return;
+    }
+
+    if (!address) {
+        alert('❌ Address is required');
+        document.getElementById('address').focus();
+        return;
+    }
+
+    if (address.length < 10) {
+        alert('❌ Please enter a complete address (at least 10 characters)');
+        document.getElementById('address').focus();
+        return;
+    }
+
+    if (!joinDate) {
+        alert('❌ Join Date is required');
+        document.getElementById('joinDate').focus();
+        return;
+    }
+
+    // Check if join date is in the future
+    const today = new Date();
+    const selectedDate = new Date(joinDate);
+    if (selectedDate > today) {
+        alert('⚠️ Join Date cannot be in the future');
+        document.getElementById('joinDate').focus();
+        return;
+    }
+
+    // Create worker object
+    const worker = {
+        employeeId: employeeId,
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        designation: designation,
+        monthlySalary: salary,
+        address: address,
+        joinDate: joinDate,
+        status: status
+    };
+
+    try {
+        const response = await fetch(API_BASE + '/workers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(worker)
+        });
+
+        if (response.ok) {
+            alert('✅ Worker added successfully!');
+            addWorkerModalInstance.hide();
+            document.getElementById('addWorkerForm').reset();
+            loadWorkers();
+            loadDashboardStats();
+        } else {
+            const error = await response.json();
+            if (error.error && error.error.includes('Employee ID already exists')) {
+                alert('❌ Employee ID "' + employeeId + '" already exists. Please use a different ID.');
+                document.getElementById('employeeId').focus();
+            } else {
+                alert('❌ Error: ' + (error.error || 'Failed to add worker'));
             }
         }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('❌ Network error. Please check your connection and try again.');
+    }
+}
 
         async function deleteWorker(id, name) {
             if (!confirm('Are you sure you want to delete worker: ' + name + '?')) {
